@@ -1,0 +1,121 @@
+{% extends 'inicio/base.html' %}
+
+{% block titulo %}Planes · Nexube{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">Planes de Nexube</h1>
+
+{% if plan_actual.clave == 'premium' %}
+    <div class="alert alert-success">
+        ⭐ Tenés Premium{% if perfil.premium_hasta %} hasta el {{ perfil.premium_hasta|date:"d/m/Y" }}{% endif %}.
+    </div>
+{% endif %}
+
+<div class="table-responsive">
+    <table class="table table-bordered bg-white align-middle">
+        <thead>
+            <tr>
+                <th></th>
+                <th>Gratis</th>
+                <th class="table-warning">Premium ⭐</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for funcion, gratis, premium in filas %}
+            <tr>
+                <th scope="row">{{ funcion }}</th>
+                <td>{{ gratis }}</td>
+                <td class="table-warning">{{ premium }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<h2 class="h5 mt-4">Conseguí Premium</h2>
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h3 class="h6">Pagando</h3>
+                <p class="mb-3">
+                    {% if precio_texto %}<strong>$ {{ precio_texto }} por mes</strong>{% else %}<strong>Precio a definir</strong>{% endif %}
+                </p>
+                {% if user.is_authenticated %}
+                    {% if pagos_simulados %}
+                        <form method="post" action="{% url 'activar_premium' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning">
+                                {% if plan_actual.clave == 'premium' %}Extender 30 días{% else %}Activar Premium por 30 días{% endif %}
+                            </button>
+                            <div class="form-text">Modo de prueba: no se cobra dinero real.</div>
+                        </form>
+                    {% else %}
+                        <button type="button" class="btn btn-warning" disabled>Suscripción disponible próximamente</button>
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-warning">Ingresá para activar Premium</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6">
+        <div class="card h-100 shadow-sm border-warning">
+            <div class="card-body">
+                <h3 class="h6">Con monedas 🪙 (gratis)</h3>
+                <p class="small text-muted mb-2">
+                    Ganás {{ monedas_por_material }} monedas por cada material público que publicás
+                    (hasta {{ max_premios_por_dia }} por día). {{ costo_premium }} monedas = 30 días de Premium.
+                </p>
+                {% if user.is_authenticated %}
+                    <p class="mb-1">Tenés <strong>🪙 {{ saldo }}</strong> de {{ costo_premium }} monedas.</p>
+                    <progress class="w-100 mb-2" value="{{ porcentaje_monedas }}" max="100" aria-label="Monedas acumuladas"></progress>
+                    <form method="post" action="{% url 'canjear_premium' %}">
+                        {% csrf_token %}
+                        {% if faltan == 0 %}
+                            <button type="submit" class="btn btn-warning">Canjear {{ costo_premium }} monedas por Premium</button>
+                        {% else %}
+                            <button type="button" class="btn btn-outline-secondary" disabled>Te faltan {{ faltan }} monedas</button>
+                        {% endif %}
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-warning">Ingresá para ver tus monedas</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if user.is_authenticated %}
+<div class="row g-3">
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h6">Tu uso</h2>
+                <p class="mb-1 small">Almacenamiento: {{ uso_texto }} de {{ limite_texto }}</p>
+                <progress class="w-100 mb-3" value="{{ porcentaje }}" max="100" aria-label="Almacenamiento usado"></progress>
+                <p class="mb-0 small">
+                    Descargas de hoy: {{ descargas_hoy }}{% if descargas_limite %} de {{ descargas_limite }}{% else %} (sin límite){% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="card shadow-sm h-100">
+            <div class="card-body">
+                <h2 class="h6">Últimos movimientos de monedas</h2>
+                {% for mov in movimientos %}
+                    <div class="d-flex justify-content-between small border-bottom py-1">
+                        <span>{{ mov.get_motivo_display }}{% if mov.descripcion %}: {{ mov.descripcion }}{% endif %}</span>
+                        <strong class="{% if mov.cantidad > 0 %}text-success{% else %}text-danger{% endif %}">{{ mov.cantidad }}</strong>
+                    </div>
+                {% empty %}
+                    <p class="small text-muted mb-0">Todavía no tenés movimientos. Publicá un material para ganar tus primeras monedas.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

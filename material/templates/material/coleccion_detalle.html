@@ -1,0 +1,171 @@
+{% extends 'inicio/base.html' %}
+
+{% block titulo %}{{ coleccion.nombre }} · Nexube{% endblock %}
+
+{% block contenido %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        {% if es_propietario or es_miembro %}
+            <li class="breadcrumb-item"><a href="{% url 'colecciones' %}">Mis colecciones</a></li>
+        {% else %}
+            <li class="breadcrumb-item"><a href="{% url 'colecciones_publicas' %}">Colecciones públicas</a></li>
+        {% endif %}
+        <li class="breadcrumb-item active" aria-current="page">{{ coleccion.nombre }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-1">
+            {{ coleccion.nombre }}
+            {% if coleccion.publica %}
+                <span class="badge text-bg-success fs-6 align-middle">Pública</span>
+            {% else %}
+                <span class="badge text-bg-secondary fs-6 align-middle">Privada</span>
+            {% endif %}
+        </h1>
+        {% if coleccion.descripcion %}<p class="text-muted mb-1">{{ coleccion.descripcion }}</p>{% endif %}
+        <small class="text-muted">
+            Por <a href="{% url 'perfil' coleccion.propietario.username %}">{{ coleccion.propietario.username }}</a>
+        </small>
+    </div>
+
+    {% if es_propietario %}
+    <div class="d-flex gap-2">
+        <form method="post" action="{% url 'coleccion_visibilidad' coleccion.pk %}" class="m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-primary btn-sm">
+                {% if coleccion.publica %}Hacer privada{% else %}Hacer pública{% endif %}
+            </button>
+        </form>
+        <form method="post" action="{% url 'coleccion_eliminar' coleccion.pk %}" class="m-0"
+              onsubmit="return confirm('¿Eliminar esta colección? Los materiales no se borran.');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm">Eliminar</button>
+        </form>
+    </div>
+    {% elif es_miembro %}
+    <form method="post" action="{% url 'coleccion_salir' coleccion.pk %}" class="m-0"
+          onsubmit="return confirm('¿Salir de esta colección?');">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary btn-sm">Salir de la colección</button>
+    </form>
+    {% endif %}
+</div>
+
+{% if coleccion.publica %}
+<div class="input-group mb-4">
+    <input type="text" id="enlace" class="form-control" value="{{ request.build_absolute_uri }}" readonly>
+    <button class="btn btn-outline-primary" type="button" onclick="copiar('enlace', this, 'Copiar enlace')">Copiar enlace</button>
+</div>
+{% endif %}
+
+{% if es_propietario %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h2 class="h6">Invitar con código o enlace</h2>
+        <p class="small text-muted mb-2">
+            Quien tenga el código o el enlace puede unirse (con su cuenta) y ver esta colección aunque sea privada.
+            Miembros: {{ miembros|length }} de {{ max_miembros }}.
+        </p>
+        <div class="row g-2 mb-2">
+            <div class="col-12 col-md-5">
+                <div class="input-group">
+                    <input type="text" id="codigo" class="form-control text-center fw-bold" value="{{ codigo }}" readonly>
+                    <button class="btn btn-outline-primary" type="button" onclick="copiar('codigo', this, 'Copiar código')">Copiar código</button>
+                </div>
+            </div>
+            <div class="col-12 col-md-7">
+                <div class="input-group">
+                    <input type="text" id="enlace-invitacion" class="form-control" value="{{ enlace_invitacion }}" readonly>
+                    <button class="btn btn-outline-primary" type="button" onclick="copiar('enlace-invitacion', this, 'Copiar enlace')">Copiar enlace</button>
+                </div>
+            </div>
+        </div>
+
+        {% if plan_actual.renovar_codigo %}
+            <form method="post" action="{% url 'coleccion_nuevo_codigo' coleccion.pk %}" class="m-0"
+                  onsubmit="return confirm('El código y el enlace actuales dejarán de funcionar. ¿Continuar?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-secondary">Generar código nuevo</button>
+            </form>
+        {% else %}
+            <p class="small text-muted mb-0">Cambiar el código es una función <a href="{% url 'planes' %}">Premium</a>.</p>
+        {% endif %}
+
+        {% if miembros %}
+            <hr>
+            <p class="small mb-1"><strong>Miembros</strong></p>
+            <p class="small mb-0">
+                {% for miembro in miembros %}
+                    <a href="{% url 'perfil' miembro.username %}">{{ miembro.username }}</a>{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </p>
+        {% endif %}
+    </div>
+</div>
+
+{% if herramientas %}
+<form method="get" class="row g-2 mb-3">
+    <div class="col-12 col-md-6">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Buscar en esta colección">
+    </div>
+    <div class="col-8 col-md-4">
+        <select name="orden" class="form-select">
+            <option value="recientes" {% if orden == 'recientes' %}selected{% endif %}>Más recientes</option>
+            <option value="titulo" {% if orden == 'titulo' %}selected{% endif %}>Por título</option>
+            <option value="tipo" {% if orden == 'tipo' %}selected{% endif %}>Por tipo</option>
+            <option value="materia" {% if orden == 'materia' %}selected{% endif %}>Por materia</option>
+        </select>
+    </div>
+    <div class="col-4 col-md-2 d-grid">
+        <button type="submit" class="btn btn-primary">Aplicar</button>
+    </div>
+</form>
+{% else %}
+<p class="small text-muted">Buscar y ordenar dentro de tus colecciones es una función <a href="{% url 'planes' %}">Premium</a>.</p>
+{% endif %}
+{% endif %}
+
+{% for m in materiales %}
+    <div class="card mb-2 shadow-sm">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h2 class="h6 mb-1">
+                    <a href="{% url 'material_detalle' m.pk %}" class="text-decoration-none">{{ m.titulo }}</a>
+                </h2>
+                <small class="text-muted">
+                    {{ m.get_tipo_display }} · {{ m.materia }} · Por {{ m.autor.username }}
+                </small>
+            </div>
+            <div class="d-flex gap-1">
+                <a href="{% url 'material_detalle' m.pk %}" class="btn btn-sm btn-primary">Ver</a>
+                {% if es_propietario %}
+                <form method="post" action="{% url 'coleccion_quitar' coleccion.pk m.pk %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-secondary">Quitar</button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% empty %}
+    <div class="alert alert-info">
+        {% if es_propietario %}
+            Esta colección está vacía o no hay resultados. Entrá a un <a href="{% url 'material_lista' %}">material</a> y guardalo desde su página.
+        {% else %}
+            Esta colección todavía no tiene materiales.
+        {% endif %}
+    </div>
+{% endfor %}
+
+<script>
+    function copiar(idCampo, boton, textoOriginal) {
+        const campo = document.getElementById(idCampo);
+        navigator.clipboard.writeText(campo.value).then(function () {
+            boton.textContent = '¡Copiado!';
+            setTimeout(function () { boton.textContent = textoOriginal; }, 2000);
+        });
+    }
+</script>
+{% endblock %}

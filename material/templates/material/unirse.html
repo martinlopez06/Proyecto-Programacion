@@ -1,0 +1,40 @@
+{% extends 'inicio/base.html' %}
+
+{% block titulo %}Unirme a una colección · Nexube{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                {% if coleccion %}
+                    <h1 class="h4 mb-3">Te invitaron a una colección</h1>
+                    <p class="mb-1"><strong>{{ coleccion.nombre }}</strong></p>
+                    {% if coleccion.descripcion %}<p class="text-muted">{{ coleccion.descripcion }}</p>{% endif %}
+                    <p class="small text-muted">
+                        De <a href="{% url 'perfil' coleccion.propietario.username %}">{{ coleccion.propietario.username }}</a>
+                    </p>
+                    <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="codigo" value="{{ coleccion.codigo }}">
+                        <button type="submit" class="btn btn-primary">Unirme a esta colección</button>
+                        <a href="{% url 'colecciones' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </form>
+                {% else %}
+                    <h1 class="h4 mb-3">Unirme a una colección</h1>
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="codigo" class="form-label">Código o enlace de invitación</label>
+                            <input type="text" id="codigo" name="codigo" class="form-control"
+                                   placeholder="Por ejemplo: K7M2QX9R, o pegá el enlace completo" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Unirme</button>
+                        <a href="{% url 'colecciones' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

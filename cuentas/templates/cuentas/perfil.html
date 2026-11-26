@@ -1,0 +1,116 @@
+{% extends 'inicio/base.html' %}
+
+{% block titulo %}{{ usuario.username }} · Nexube{% endblock %}
+
+{% block contenido %}
+<div class="card shadow-sm mb-4 perfil-cabecera">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="avatar avatar-inicial">{{ usuario.first_name|default:usuario.username|first|upper }}</div>
+            <div>
+                <h1 class="h3 mb-0">{{ usuario.first_name|default:usuario.username }}</h1>
+                <p class="text-muted mb-2">@{{ usuario.username }}</p>
+                <span class="badge text-bg-primary">{{ stats.nivel }}</span>
+                {% if datos and datos.es_premium %}<span class="badge text-bg-warning">⭐ Premium</span>{% endif %}
+                {% if datos and datos.estudios %}<p class="mb-0 mt-2">🎓 {{ datos.estudios }}</p>{% endif %}
+                {% if datos and datos.descripcion %}<p class="mt-2 mb-0">{{ datos.descripcion|linebreaksbr }}</p>{% endif %}
+                {% if es_propio and datos and datos.edad %}
+                    <p class="small text-muted mb-0 mt-2">Edad: {{ datos.edad }} (solo la ves vos)</p>
+                {% endif %}
+                <p class="text-muted small mb-0 mt-1">Miembro desde {{ usuario.date_joined|date:"d/m/Y" }}</p>
+                {% if es_propio %}
+                    <div class="mt-2 d-flex gap-2 flex-wrap">
+                        <a href="{% url 'editar_perfil' %}" class="btn btn-outline-primary btn-sm">Editar perfil</a>
+                        <a href="{% url 'colecciones' %}" class="btn btn-outline-primary btn-sm">Mis colecciones</a>
+                        <a href="{% url 'planes' %}" class="btn btn-outline-warning btn-sm">Mi plan</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="text-center">
+            <div class="display-5 fw-bold text-warning">{{ stats.puntos }}</div>
+            <div class="text-muted small">puntos de reputación</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4 text-center">
+    <div class="col-6 col-md-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="fs-3 fw-bold">{{ stats.materiales }}</div>
+            <div class="text-muted small">materiales subidos</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="fs-3 fw-bold">{{ stats.valoraciones }}</div>
+            <div class="text-muted small">valoraciones recibidas</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="fs-3 fw-bold">{% if stats.promedio %}{{ stats.promedio|floatformat:1 }} ★{% else %}-{% endif %}</div>
+            <div class="text-muted small">promedio</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card h-100"><div class="card-body">
+            <div class="fs-3 fw-bold">{{ stats.likes }}</div>
+            <div class="text-muted small">likes recibidos</div>
+        </div></div>
+    </div>
+</div>
+
+<h2 class="h5">Medallas</h2>
+<div class="row g-2 mb-3">
+    {% for m in medallas %}
+    <div class="col-6 col-md-4 col-lg-3">
+        <div class="card h-100 text-center {% if not m.obtenida %}opacity-50{% endif %}">
+            <div class="card-body p-2">
+                <div class="fs-1 {% if not m.obtenida %}medalla-bloqueada{% endif %}">{{ m.emoji }}</div>
+                <div class="fw-bold small">{{ m.nombre }}</div>
+                <div class="text-muted" style="font-size: 0.75rem;">{{ m.descripcion }}</div>
+                {% if m.obtenida %}<span class="badge text-bg-success mt-1">Conseguida</span>{% endif %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<details class="mb-4">
+    <summary>¿Cómo se ganan puntos?</summary>
+    <ul class="mt-2">
+        <li>+10 por cada material que subís.</li>
+        <li>+2 por cada valoración que recibe un material tuyo (+3 extra si es de 4 o 5 estrellas).</li>
+        <li>+1 por cada like que recibe un comentario tuyo.</li>
+    </ul>
+</details>
+
+{% if colecciones %}
+<h2 class="h5">Colecciones públicas</h2>
+<div class="mb-4">
+    {% for c in colecciones %}
+        <a href="{% url 'coleccion_detalle' c.pk %}" class="btn btn-outline-primary btn-sm mb-1">
+            {{ c.nombre }} <span class="badge text-bg-secondary">{{ c.total }}</span>
+        </a>
+    {% endfor %}
+</div>
+{% endif %}
+
+<h2 class="h5">Materiales</h2>
+{% for m in materiales %}
+    <div class="card mb-2 shadow-sm">
+        <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <h3 class="h6 mb-1">
+                    <a href="{% url 'material_detalle' m.pk %}" class="text-decoration-none">{{ m.titulo }}</a>
+                </h3>
+                <small class="text-muted">{{ m.get_tipo_display }} · {{ m.materia }} · {{ m.fecha_subida|date:"d/m/Y" }}</small>
+            </div>
+            <a href="{% url 'material_detalle' m.pk %}" class="btn btn-sm btn-primary">Ver</a>
+        </div>
+    </div>
+{% empty %}
+    <p class="text-muted">Todavía no subió materiales.</p>
+{% endfor %}
+{% endblock %}

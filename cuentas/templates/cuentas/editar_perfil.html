@@ -1,0 +1,79 @@
+{% extends 'inicio/base.html' %}
+
+{% block titulo %}Editar perfil · Nexube{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-4">Editar perfil</h1>
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% include 'inicio/campos_form.html' with form=form_usuario %}
+
+                    <hr>
+
+                    {% include 'inicio/campo_form.html' with campo=form_perfil.estudios %}
+                    {% include 'inicio/campo_form.html' with campo=form_perfil.edad %}
+                    {% include 'inicio/campo_form.html' with campo=form_perfil.descripcion %}
+
+                    <div class="mb-4">
+                        <label class="form-label">Color de fondo de la página</label>
+                        <div class="form-text mb-2">
+                            Elegí uno de los colores disponibles: cambia el fondo de las páginas cuando entrás con tu cuenta.
+                            {% if plan_actual.clave != 'premium' %}
+                                Con <a href="{% url 'planes' %}">Premium</a> se desbloquean todos los grupos.
+                            {% endif %}
+                        </div>
+
+                        {% for grupo in grupos %}
+                            <div class="mb-3">
+                                <div class="small fw-semibold mb-1">
+                                    {{ grupo.emoji }} {{ grupo.nombre }}
+                                    {% if grupo.bloqueado %}<span class="badge text-bg-warning">🔒 Premium</span>{% endif %}
+                                </div>
+                                <div class="d-flex flex-wrap gap-2 {% if grupo.bloqueado %}opacity-50{% endif %}">
+                                    {% for nombre, codigo in grupo.colores %}
+                                        <div class="opcion-color">
+                                            <input type="radio" name="color" id="color-{{ codigo|cut:'#' }}" value="{{ codigo }}"
+                                                   {% if codigo == color_seleccionado %}checked{% endif %}
+                                                   {% if grupo.bloqueado %}disabled{% endif %}>
+                                            <label for="color-{{ codigo|cut:'#' }}" class="muestra" data-color="{{ codigo }}"
+                                                   title="{{ nombre }} ({{ codigo }})">
+                                                <span class="visually-hidden">{{ nombre }}</span>
+                                            </label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endfor %}
+
+                        {% for error in form_perfil.color.errors %}
+                            <div class="text-danger small">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Guardar</button>
+                        <a href="{% url 'perfil' user.username %}" class="btn btn-outline-secondary">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.querySelectorAll('.muestra[data-color]').forEach(function (muestra) {
+        muestra.style.backgroundColor = muestra.dataset.color;
+    });
+
+    document.querySelectorAll('input[name="color"]').forEach(function (opcion) {
+        opcion.addEventListener('change', function () {
+            document.body.style.setProperty('--fondo-pagina', opcion.value);
+        });
+    });
+</script>
+{% endblock %}

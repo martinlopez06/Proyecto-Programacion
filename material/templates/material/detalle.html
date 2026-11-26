@@ -1,0 +1,158 @@
+{% extends 'inicio/base.html' %}
+
+{% block titulo %}{{ material.titulo }} · Nexube{% endblock %}
+
+{% block contenido %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'material_lista' %}">Materiales</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ material.titulo }}</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-2">{{ material.titulo }}</h1>
+        <span class="badge text-bg-primary">{{ material.get_tipo_display }}</span>
+        {% if material.anio %}<span class="badge text-bg-secondary">{{ material.anio }}</span>{% endif %}
+        {% if material.privado %}<span class="badge text-bg-dark">🔒 Privado</span>{% endif %}
+        <p class="text-muted small mt-2 mb-0">
+            {{ material.materia }} · {{ material.materia.carrera }} · {{ material.materia.carrera.universidad }}<br>
+            Por <a href="{% url 'perfil' material.autor.username %}">{{ material.autor.username }}</a> · {{ material.fecha_subida|date:"d/m/Y" }}
+        </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap align-items-start">
+        <div>
+            <a href="{% url 'material_archivo' material.pk %}?descargar=1" class="btn btn-warning">Descargar</a>
+            {% if descargas_restantes is not None %}
+                <div class="form-text">Te quedan {{ descargas_restantes }} descarga{{ descargas_restantes|pluralize }} hoy.</div>
+            {% endif %}
+        </div>
+
+        {% if user.is_authenticated %}
+            {% if material.autor == user %}
+                <a href="{% url 'material_editar' material.pk %}" class="btn btn-outline-primary">Editar</a>
+                <form method="post" action="{% url 'material_eliminar' material.pk %}" class="m-0"
+                      onsubmit="return confirm('¿Eliminar este material definitivamente? No se puede deshacer.');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-danger">Eliminar</button>
+                </form>
+            {% else %}
+                <a href="{% url 'material_reportar' material.pk %}" class="btn btn-outline-secondary btn-sm align-self-center">Reportar</a>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+{% if material.descripcion %}
+    <p>{{ material.descripcion }}</p>
+{% endif %}
+
+{% if user.is_authenticated %}
+<div class="mb-4">
+    {% if mis_colecciones %}
+        <form method="post" action="{% url 'material_guardar' material.pk %}" class="d-flex gap-2 flex-wrap align-items-center">
+            {% csrf_token %}
+            <select name="coleccion" class="form-select w-auto">
+                <option value="">Guardar en una colección…</option>
+                {% for col in mis_colecciones %}
+                    <option value="{{ col.pk }}">{{ col.nombre }}{% if col.pk in colecciones_con_material %} ✓{% endif %}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-outline-primary btn-sm">Guardar</button>
+            <a href="{% url 'colecciones' %}" class="small">Mis colecciones</a>
+        </form>
+    {% else %}
+        <a href="{% url 'colecciones' %}" class="btn btn-outline-primary btn-sm">Crear una colección para guardar este material</a>
+    {% endif %}
+</div>
+{% endif %}
+
+<h2 class="h5">Vista previa</h2>
+{% if material.es_imagen %}
+    <img src="{% url 'material_archivo' material.pk %}" class="img-fluid rounded border bg-white" alt="{{ material.titulo }}">
+{% elif material.es_pdf %}
+    <div class="ratio ratio-4x3 border rounded bg-white">
+        <iframe src="{% url 'material_archivo' material.pk %}" title="Vista previa de {{ material.titulo }}"></iframe>
+    </div>
+{% elif tipo_previa == 'texto' %}
+    <pre class="bg-white border rounded p-3" style="max-height: 600px; overflow: auto; white-space: pre-wrap;">{{ contenido_previa }}</pre>
+{% elif tipo_previa == 'html' %}
+    <iframe sandbox srcdoc="{{ contenido_previa }}" class="w-100 bg-white border rounded"
+            style="height: 600px;" title="Vista previa de {{ material.titulo }}"></iframe>
+{% else %}
+    <div class="alert alert-secondary">
+        No hay vista previa disponible para archivos {{ material.extension }}. Podés descargarlo para verlo.
+    </div>
+{% endif %}
+
+<hr class="my-4">
+
+<h2 class="h5">Valoración</h2>
+<p class="mb-2">
+    {% if cantidad %}
+        <span class="fs-4 text-warning">★</span>
+        <strong>{{ promedio|floatformat:1 }}</strong> / 5
+        <span class="text-muted">({{ cantidad }} valoración{{ cantidad|pluralize:"es" }})</span>
+    {% else %}
+        <span class="text-muted">Todavía no tiene valoraciones.</span>
+    {% endif %}
+</p>
+
+{% if user.is_authenticated %}
+    {% if material.autor == user %}
+        <p class="text-muted small">No podés valorar tu propio material.</p>
+    {% else %}
+        <p class="mb-1 small">
+            {% if mi_puntaje %}Tu valoración: {{ mi_puntaje }} ★. Podés cambiarla:{% else %}Valorá este material:{% endif %}
+        </p>
+        <form method="post" action="{% url 'material_valorar' material.pk %}" class="d-flex gap-1 mb-3">
+            {% csrf_token %}
+            {% for n in "12345" %}
+                <button type="submit" name="puntaje" value="{{ forloop.counter }}"
+                        class="btn btn-sm {% if mi_puntaje == forloop.counter %}btn-warning{% else %}btn-outline-warning{% endif %}">
+                    {{ forloop.counter }} ★
+                </button>
+            {% endfor %}
+        </form>
+    {% endif %}
+{% else %}
+    <p class="small"><a href="{% url 'login' %}?next={{ request.path }}">Ingresá</a> para valorar y comentar.</p>
+{% endif %}
+
+<hr class="my-4">
+
+<h2 class="h5" id="comentarios">Comentarios ({{ comentarios|length }})</h2>
+
+{% if user.is_authenticated %}
+    <form method="post" action="{% url 'material_comentar' material.pk %}" class="mb-4">
+        {% csrf_token %}
+        {% include 'inicio/campos_form.html' with form=form_comentario %}
+        <button type="submit" class="btn btn-primary">Comentar</button>
+    </form>
+{% endif %}
+
+{% for c in comentarios %}
+    <div class="card mb-2">
+        <div class="card-body py-2">
+            <div class="d-flex justify-content-between">
+                <a href="{% url 'perfil' c.autor.username %}" class="fw-bold text-decoration-none">{{ c.autor.username }}</a>
+                <small class="text-muted">{{ c.fecha|date:"d/m/Y H:i" }}</small>
+            </div>
+            <p class="mb-2">{{ c.texto|linebreaksbr }}</p>
+            {% if user.is_authenticated and c.autor != user %}
+                <form method="post" action="{% url 'comentario_like' c.pk %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm {% if c.id in likes_mios %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                        👍 {{ c.total_likes }}
+                    </button>
+                </form>
+            {% else %}
+                <span class="small text-muted">👍 {{ c.total_likes }}</span>
+            {% endif %}
+        </div>
+    </div>
+{% empty %}
+    <p class="text-muted">Todavía no hay comentarios. ¡Sé el primero!</p>
+{% endfor %}
+{% endblock %}

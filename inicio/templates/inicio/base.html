@@ -1,0 +1,159 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Nexube{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Asap:wght@400;500;600;700&family=Allerta+Stencil&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'inicio/estilos.css' %}">
+</head>
+<body class="bg-white" data-fondo="{{ fondo_hex }}">
+    <script>
+        document.body.style.setProperty('--fondo-pagina', document.body.dataset.fondo || '#ffffff');
+        try {
+            if (localStorage.getItem('menuMini') === '1' && window.innerWidth >= 992) {
+                document.body.classList.add('menu-mini');
+            }
+        } catch (e) {}
+    </script>
+
+    <header class="navbar navbar-dark bg-nexube sticky-top barra-superior px-2">
+        <div class="d-flex align-items-center gap-2">
+            <button id="boton-menu" type="button" class="btn btn-link text-white fs-4 p-1 lh-1"
+                    aria-label="Abrir o cerrar el menú">
+                <i class="bi bi-list"></i>
+            </button>
+            <a class="navbar-brand fw-bold m-0" href="{% url 'home' %}">
+                <i class="bi bi-cloud-fill text-warning"></i> Nexube
+            </a>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            {% if user.is_authenticated %}
+                <a href="{% url 'planes' %}" class="badge text-bg-warning text-decoration-none" title="Tus monedas">
+                    🪙 {{ saldo_monedas }}
+                </a>
+                <a class="text-warning text-decoration-none d-flex align-items-center gap-1" href="{% url 'perfil' user.username %}">
+                    <i class="bi bi-person-circle"></i>
+                    <span class="d-none d-sm-inline">
+                        {% if plan_actual.clave == 'premium' %}⭐ {% endif %}{{ user.first_name|default:user.username }}
+                    </span>
+                </a>
+                <form method="post" action="{% url 'logout' %}" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-warning btn-sm">Salir</button>
+                </form>
+            {% else %}
+                <a class="btn btn-outline-light btn-sm" href="{% url 'login' %}">Ingresar</a>
+                <a class="btn btn-warning btn-sm" href="{% url 'registro' %}">Registrarse</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <div class="diseno">
+        <aside class="barra-lateral" aria-label="Menú principal">
+            <nav class="py-2">
+                {% with nombre=request.resolver_match.url_name %}
+                <a class="enlace-menu {% if nombre == 'home' %}activo{% endif %}" href="{% url 'home' %}" title="Inicio">
+                    <i class="bi bi-house-door"></i><span class="texto-menu">Inicio</span>
+                </a>
+                <a class="enlace-menu {% if nombre == 'material_lista' or nombre == 'material_detalle' or nombre == 'material_editar' or nombre == 'material_reportar' %}activo{% endif %}"
+                   href="{% url 'material_lista' %}" title="Materiales">
+                    <i class="bi bi-journal-text"></i><span class="texto-menu">Materiales</span>
+                </a>
+                <a class="enlace-menu {% if nombre == 'material_subir' %}activo{% endif %}" href="{% url 'material_subir' %}" title="Subir material">
+                    <i class="bi bi-cloud-arrow-up"></i><span class="texto-menu">Subir material</span>
+                </a>
+
+                <hr class="my-2">
+
+                <a class="enlace-menu {% if nombre == 'colecciones' or nombre == 'coleccion_detalle' %}activo{% endif %}"
+                   href="{% url 'colecciones' %}" title="Mis colecciones">
+                    <i class="bi bi-folder2-open"></i><span class="texto-menu">Mis colecciones</span>
+                </a>
+                <a class="enlace-menu {% if nombre == 'colecciones_publicas' %}activo{% endif %}" href="{% url 'colecciones_publicas' %}" title="Colecciones públicas">
+                    <i class="bi bi-globe2"></i><span class="texto-menu">Colecciones públicas</span>
+                </a>
+                <a class="enlace-menu {% if nombre == 'coleccion_unirse' or nombre == 'coleccion_unirse_codigo' %}activo{% endif %}"
+                   href="{% url 'coleccion_unirse' %}" title="Unirme con un código">
+                    <i class="bi bi-key"></i><span class="texto-menu">Unirme con un código</span>
+                </a>
+
+                <hr class="my-2">
+
+                <a class="enlace-menu {% if nombre == 'planes' %}activo{% endif %}" href="{% url 'planes' %}" title="Premium">
+                    <i class="bi bi-star"></i><span class="texto-menu">Premium</span>
+                </a>
+                {% if user.is_authenticated %}
+                    <a class="enlace-menu {% if nombre == 'perfil' or nombre == 'editar_perfil' %}activo{% endif %}"
+                       href="{% url 'perfil' user.username %}" title="Mi perfil">
+                        <i class="bi bi-person-circle"></i><span class="texto-menu">Mi perfil</span>
+                    </a>
+                {% else %}
+                    <a class="enlace-menu" href="{% url 'login' %}" title="Ingresar">
+                        <i class="bi bi-box-arrow-in-right"></i><span class="texto-menu">Ingresar</span>
+                    </a>
+                    <a class="enlace-menu" href="{% url 'registro' %}" title="Registrarse">
+                        <i class="bi bi-person-plus"></i><span class="texto-menu">Registrarse</span>
+                    </a>
+                {% endif %}
+                {% endwith %}
+
+                {% if colecciones_menu %}
+                    <hr class="my-2">
+                    <div class="titulo-seccion px-4 py-1">Colecciones</div>
+                    {% for c in colecciones_menu %}
+                        <a class="enlace-menu" href="{% url 'coleccion_detalle' c.pk %}" title="{{ c.nombre }}">
+                            <span class="inicial-coleccion {% cycle 'ic-0' 'ic-1' 'ic-2' 'ic-3' 'ic-4' 'ic-5' %}">{{ c.nombre|first|upper }}</span>
+                            <span class="texto-menu">{{ c.nombre }}</span>
+                        </a>
+                    {% endfor %}
+                {% endif %}
+            </nav>
+        </aside>
+
+        <div class="fondo-menu" id="fondo-menu"></div>
+
+        <main class="contenido-principal p-3 p-md-4">
+            <div class="ancho-contenido">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if mostrar_publicidad %}
+                    <div class="alert alert-light border text-center small" role="complementary" aria-label="Publicidad">
+                        <span class="text-muted text-uppercase">Publicidad</span><br>
+                        ¿Cansado de los anuncios? <a href="{% url 'planes' %}">Pasate a Nexube Premium</a> y navegá sin publicidad.
+                    </div>
+                {% endif %}
+
+                {% block contenido %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.getElementById('boton-menu').addEventListener('click', function () {
+            if (window.matchMedia('(min-width: 992px)').matches) {
+                const mini = document.body.classList.toggle('menu-mini');
+                try { localStorage.setItem('menuMini', mini ? '1' : '0'); } catch (e) {}
+            } else {
+                document.body.classList.toggle('menu-abierto');
+            }
+        });
+        document.getElementById('fondo-menu').addEventListener('click', function () {
+            document.body.classList.remove('menu-abierto');
+        });
+    </script>
+</body>
+</html>

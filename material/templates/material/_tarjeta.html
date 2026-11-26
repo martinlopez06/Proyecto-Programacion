@@ -1,0 +1,26 @@
+<div class="card h-100 shadow-sm tarjeta-material">
+    {% if m.es_imagen %}
+        <img src="{% url 'material_archivo' m.pk %}" class="card-img-top" alt="{{ m.titulo }}"
+             style="height: 180px; object-fit: cover;">
+    {% endif %}
+    <div class="card-body">
+        <h2 class="h5 card-title">
+            <a href="{% url 'material_detalle' m.pk %}" class="text-decoration-none">{{ m.titulo }}</a>
+        </h2>
+        <span class="badge text-bg-primary">{{ m.get_tipo_display }}</span>
+        {% if m.anio %}<span class="badge text-bg-secondary">{{ m.anio }}</span>{% endif %}
+        {% if m.privado %}<span class="badge text-bg-dark">🔒 Privado</span>{% endif %}
+        {% if m.promedio %}
+            <span class="badge text-bg-warning">★ {{ m.promedio|floatformat:1 }} ({{ m.cantidad_valoraciones }})</span>
+        {% endif %}
+        <p class="text-muted small mt-2 mb-2">{{ m.materia }} · {{ m.materia.carrera }}</p>
+        {% if m.descripcion %}<p class="card-text">{{ m.descripcion|truncatechars:150 }}</p>{% endif %}
+    </div>
+    <div class="card-footer bg-white d-flex justify-content-between align-items-center">
+        <small class="text-muted">Por {{ m.autor.username }} · {{ m.fecha_subida|date:"d/m/Y" }}</small>
+        <div class="d-flex gap-1">
+            <a href="{% url 'material_detalle' m.pk %}" class="btn btn-sm btn-primary">Ver</a>
+            <a href="{% url 'material_archivo' m.pk %}?descargar=1" class="btn btn-sm btn-outline-primary">Descargar</a>
+        </div>
+    </div>
+</div>

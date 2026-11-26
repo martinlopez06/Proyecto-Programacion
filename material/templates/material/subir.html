@@ -1,0 +1,52 @@
+{% extends 'inicio/base.html' %}
+
+{% block titulo %}{{ titulo_pagina|default:"Subir material" }} · Nexube{% endblock %}
+
+{% block contenido %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-4">{{ titulo_pagina|default:"Subir material" }}</h1>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% include 'inicio/campos_form.html' %}
+                    <div id="preview" class="mb-3"></div>
+                    <button type="submit" class="btn btn-primary w-100">{{ texto_boton|default:"Publicar" }}</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const input = document.getElementById('id_archivo');
+    const preview = document.getElementById('preview');
+
+    input.addEventListener('change', function () {
+        preview.replaceChildren();
+        const archivo = input.files[0];
+        if (!archivo) return;
+
+        const url = URL.createObjectURL(archivo);
+
+        if (archivo.type.startsWith('image/')) {
+            const img = document.createElement('img');
+            img.src = url;
+            img.className = 'img-fluid rounded border';
+            preview.appendChild(img);
+        } else if (archivo.type === 'application/pdf') {
+            const marco = document.createElement('iframe');
+            marco.src = url;
+            marco.className = 'w-100 border rounded';
+            marco.style.height = '400px';
+            preview.appendChild(marco);
+        } else {
+            const aviso = document.createElement('div');
+            aviso.className = 'alert alert-secondary mb-0';
+            aviso.textContent = 'Archivo seleccionado: ' + archivo.name + '. La vista previa se genera al publicar, si el formato lo permite.';
+            preview.appendChild(aviso);
+        }
+    });
+</script>
+{% endblock %}
